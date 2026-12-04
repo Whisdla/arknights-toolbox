@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>卫戍协议 · 盟约筛选 | 罗德岛工具箱</title>
+  <meta name="description" content="明日方舟《卫戍协议·规程》：勾选本局被禁的盟约，按核心盟约与附加盟约查看剩余可用干员。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23080b0e'/><path d='M8 22V10l8 6 8-6v12' stroke='%23ffb02e' stroke-width='2.4' fill='none' stroke-linejoin='round'/></svg>" />
+  <link rel="stylesheet" href="../../assets/base.css" />
+  <link rel="stylesheet" href="tool.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="mark">R</span>罗德岛工具箱</a>
+    <span class="crumb">/ 卫戍协议 · 盟约筛选</span>
+    <span class="spacer"></span>
+    <a class="ext" href="https://prts.wiki/w/%E5%8D%AB%E6%88%8D%E5%8D%8F%E8%AE%AE%C2%B7%E8%A7%84%E7%A8%8B/PRTS%E7%9B%9F%E7%BA%A6%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener">数据：PRTS</a>
+  </header>
+
+  <div class="container">
+    <div class="page">
+      <section class="banbar panel">
+        <div class="bb-top">
+          <h2 class="bb-title">本局禁用<span class="counter" id="ban-counter">0 / 10</span></h2>
+          <div class="bb-actions">
+            <button class="btn small" id="btn-random" type="button">随机 5 + 5</button>
+            <button class="btn small ghost" id="btn-clear" type="button">清空</button>
+          </div>
+        </div>
+
+        <div class="bb-group">
+          <div class="bb-label">核心盟约<b id="core-count">0 / 5</b></div>
+          <div class="chips" id="core-chips"></div>
+        </div>
+
+        <div class="bb-group">
+          <div class="bb-label">附加盟约<b id="sub-count">0 / 5</b></div>
+          <div class="chips" id="sub-chips"></div>
+        </div>
+
+        <details class="rules">
+          <summary>判定规则</summary>
+          <div class="body">
+            <p><b>干员不可用</b>：先看核心盟约——<b>带核心盟约的干员，核心全部被禁才不可用</b>，哪怕附加盟约还在；多核心干员只要还有一个核心没被禁就能用。</p>
+            <p><b>只有附加盟约的干员</b>：<b>附加盟约全部被禁才不可用</b>，只禁掉其中一个不影响。</p>
+            <p><b>可禁范围</b>：只有带直属干员的盟约才会出现在 ban 位（【绝技】没有直属干员，所以不可禁）。</p>
+          </div>
+        </details>
+      </section>
+
+      <main class="main">
+        <section class="block">
+          <div class="sec-head">
+            <h2>可用干员</h2>
+            <span class="hint" id="ops-hint"></span>
+            <span class="hint sub">搜索支持干员名与盟约名</span>
+            <span class="line"></span>
+          </div>
+          <div class="filters">
+            <span class="search-wrap" id="search-wrap">
+              <input class="search" id="search" type="search" placeholder="搜索干员 / 盟约…" autocomplete="off" />
+              <button class="search-clear" id="search-clear" type="button" aria-label="清空搜索">×</button>
+            </span>
+            <div class="tier-filter" id="tier-filter"></div>
+            <label class="toggle"><input type="checkbox" id="show-banned" /> 显示被禁干员</label>
+            <button class="btn small ghost" id="btn-reset" type="button">清空筛选</button>
+          </div>
+
+          <div class="group-title">
+            <span>核心盟约</span><em id="core-hint"></em><i></i>
+            <div class="mx-nav" data-target="ops">
+              <button type="button" data-dir="-1" aria-label="向左滚动">‹</button>
+              <button type="button" data-dir="1" aria-label="向右滚动">›</button>
+            </div>
+          </div>
+          <div class="mx-shell">
+            <div class="mx-labels" id="ops-labels"></div>
+            <div class="ops-matrix" id="ops"></div>
+          </div>
+
+          <div class="group-title">
+            <span>附属盟约</span><em id="sub-hint"></em><i></i>
+            <div class="mx-nav" data-target="ops-sub">
+              <button type="button" data-dir="-1" aria-label="向左滚动">‹</button>
+              <button type="button" data-dir="1" aria-label="向右滚动">›</button>
+            </div>
+          </div>
+          <div class="mx-shell">
+            <div class="mx-labels" id="ops-sub-labels"></div>
+            <div class="ops-matrix" id="ops-sub"></div>
+          </div>
+        </section>
+
+        <div class="tool-foot">
+          <span>数据版本：<span id="data-version">…</span></span>
+          <span>由 <a href="../../index.html">罗德岛工具箱</a> 提供 · 非官方工具</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="op-modal" id="op-modal">
+    <button class="modal-close" id="modal-close" type="button" aria-label="关闭">×</button>
+    <div id="modal-body"></div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

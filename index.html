@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>罗德岛工具箱 · Arknights Toolbox</title>
+  <meta name="description" content="罗德岛工具箱：收集一些网站，制作一些工具，实践一些想法。当前收录明日方舟《卫戍协议》盟约筛选。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23080b0e'/><path d='M8 22V10l8 6 8-6v12' stroke='%23ffb02e' stroke-width='2.4' fill='none' stroke-linejoin='round'/></svg>" />
+  <link rel="stylesheet" href="assets/base.css" />
+  <link rel="stylesheet" href="assets/home.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="mark">R</span>罗德岛工具箱</a>
+    <span class="crumb">RHODES ISLAND TOOLBOX</span>
+    <span class="spacer"></span>
+    <a class="ext" id="repo-link" href="#" rel="noopener">GitHub</a>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">Rhodes Island Toolbox / v1</span>
+      <h1>罗德岛<br /><span class="accent">工具箱</span></h1>
+      <p class="lede">收集一些网站，制作一些工具，实践一些想法。</p>
+      <div class="meta">
+        <span class="tag">纯前端 · 零依赖</span>
+        <span class="tag">GitHub Pages 托管</span>
+        <span class="tag">数据来自 PRTS</span>
+      </div>
+    </section>
+
+    <section class="tools">
+      <div class="sec-head">
+        <h2>工具</h2>
+        <span class="hint">点开即用</span>
+        <span class="line"></span>
+      </div>
+      <div class="tool-grid">
+        <a class="tool-card" href="tools/stronghold/index.html">
+          <span class="kicker">Stronghold Protocol</span>
+          <h3>卫戍协议 · 盟约筛选</h3>
+          <p>勾选本局被禁的盟约，按核心盟约分列查看还剩下的干员，以及每个干员的特质与盟约。</p>
+          <div class="foot">
+            <span class="tag">盟约 · 干员 · 特质</span>
+            <span class="arrow">→</span>
+          </div>
+        </a>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site">
+    <div class="container">
+      <span>非官方爱好者项目，与鹰角网络无关。</span>
+      <span>MIT License · 数据来源 PRTS</span>
+    </div>
+  </footer>
+
+  <script>
+    // 若部署在 GitHub Pages 子路径下，自动把仓库链接指向正确位置
+    (function () {
+      var link = document.getElementById("repo-link");
+      var host = location.hostname;
+      var seg = location.pathname.split("/").filter(Boolean);
+      if (host.endsWith("github.io") && seg.length) {
+        link.href = "https://github.com/" + host.split(".")[0] + "/" + seg[0];
+      } else {
+        link.style.display = "none";
+      }
+    })();
+  </script>
+</body>
+</html>
