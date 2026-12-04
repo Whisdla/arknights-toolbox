@@ -1,6 +1,6 @@
 # 罗德岛工具箱 · Rhodes Island Toolbox
 
-个人使用 AI 制作的小工具集：收集一些网站，制作一些工具，实践一些想法。纯静态、零依赖、免登录。
+个人使用 AI 制作的小工具集
 
 目前上线：**卫戍协议 · 盟约筛选** —— 勾选本局被禁的盟约，立刻看到还剩哪些盟约、哪些干员，以及每个核心盟约能凑出的阵容。
 
@@ -26,37 +26,10 @@
 - 盟约被禁 = 该盟约不可激活，也不计入层数；携带它的干员仍可因其它盟约上场
 - 没有直属干员的盟约（当前是【绝技】）不进 ban 位，也不会出现在矩阵里
 
-## 本地预览
-
-需要一个静态服务器（直接双击 HTML 会被浏览器的跨域策略拦住）：
-
-```bash
-node scripts/serve.mjs      # 打开 http://127.0.0.1:8123/
-# 或者
-python -m http.server 8123
-```
 
 ## 更新数据
 
-数据来自 [PRTS 百科](https://prts.wiki/) 的《卫戍协议·规程》盟约报告与干员数据库：
-
-```bash
-node scripts/build-data.mjs
-```
-
-脚本会重新抓取页面、解析模板、下载干员头像与盟约图标（写入 `assets/img/`，约 3.4 MB），并覆盖 `data/covenants.json` 与 `data/operators.json`。需要 Node 18+。图片走 MediaWiki 的缩略图接口按需取 96px 版本，不做本地缩放。
-新增盟约时，在脚本顶部的 `COVENANT_META` 里补上 id、颜色与是否可禁用即可。
-
-## 部署到 GitHub Pages
-
-本仓库是纯静态站点，不需要构建，直接用分支发布：
-
-1. 把本目录推送到 GitHub 仓库（公开仓库才能免费用 Pages）
-2. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **Deploy from a branch**
-3. Branch 选 `main`、目录选 `/ (root)`，保存
-4. 等 1~2 分钟，访问 `https://<用户名>.github.io/<仓库名>/`
-
-之后每次推送到 `main` 都会自动重新发布。所有路径都是相对的，放在子路径下也能正常工作。
+数据来自 [PRTS 百科](https://prts.wiki/) 
 
 ## 目录结构
 
@@ -76,12 +49,6 @@ node scripts/build-data.mjs
         ├── app.js
         └── tool.css
 ```
-
-## 加一个新工具
-
-1. 在 `tools/` 下新建目录，放自己的 `index.html` + 逻辑
-2. 在根目录 `index.html` 的工具网格里加一张卡片
-3. 复用 `assets/base.css` 的顶栏、按钮、面板样式即可保持风格统一
 
 ## License
 
