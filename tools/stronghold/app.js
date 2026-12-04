@@ -167,8 +167,12 @@ function opCardHtml(op, excludeId) {
     .filter((x) => x.cov)
     .sort((a, b) => Number(state.bans.has(a.id)) - Number(state.bans.has(b.id)));
   const tagHtml = tags.length
-    ? tags.map((t) => '<span class="cv-tag' + (state.bans.has(t.id) ? " is-off" : "") + '">' + esc(t.cov.name) + "</span>")
-        .join('<span class="cv-dot">·</span>')
+    ? tags.map((t) => {
+        const off = state.bans.has(t.id);
+        const c = t.cov.color || "#9fb0bd";
+        const style = off ? "" : ' style="--c:' + c + ";--c-b:" + c + "55;--c-g:" + c + '1f"';
+        return '<span class="cv-tag' + (off ? " is-off" : "") + '"' + style + ">" + esc(t.cov.name) + "</span>";
+      }).join("")
     : "";
   return '<button type="button" class="op-card mx-op' + (banned ? " banned" : "") + '" data-op="' + esc(op.name) + '" title="' + esc(op.name) + (banned ? "｜不可用：" + reason : "") + '">' +
     avaHtml(op, "ava ava-xs") +
@@ -271,16 +275,11 @@ function renderMatrix(id, cols, perView) {
 /* 可用干员：核心盟约一张表、附属盟约一张表，都是盟约分列 + 阶数分行 */
 function renderOps() {
   const list = filteredOps();
-  const cids = coreIds();
-  const hasCore = (op) => op.covenants.some((id) => cids.indexOf(id) >= 0);
 
   /* 一、核心盟约 */
   const coreCols = COV.filter((c) => c.type === "core").map((c) => ({ cov: c, id: c.id, ops: [] }));
-  const orphans = [];
   for (const op of list) {
-    const hits = coreCols.filter((col) => op.covenants.indexOf(col.id) >= 0);
-    if (hits.length) hits.forEach((col) => col.ops.push(op));
-    else if (!hasCore(op)) orphans.push(op);
+    coreCols.filter((col) => op.covenants.indexOf(col.id) >= 0).forEach((col) => col.ops.push(op));
   }
   const liveCore = coreCols.filter((c) => !state.bans.has(c.id) && c.ops.length);
   const deadCore = coreCols.filter((c) => state.bans.has(c.id) && c.ops.length);
@@ -290,24 +289,25 @@ function renderOps() {
   $("#core-hint").textContent = shownCore.length ? liveCore.length + " 列可用" + (deadCore.length ? " · " + deadCore.length + " 列已禁用" : "") : "";
   renderMatrix("ops", shownCore, 5);
 
-  /* 二、附属盟约（只放没有任何核心盟约的干员） */
+  /* 二、附属盟约：带核心盟约的干员也一并收录，按各自携带的附加盟约分列 */
   const subCols = COV.filter((c) => c.type === "sub" && c.operatorCount > 0).map((c) => ({ cov: c, id: c.id, ops: [] }));
-  for (const op of orphans) {
+  const inSub = new Set();
+  for (const op of list) {
     for (const id of op.covenants) {
       const col = subCols.find((c) => c.id === id);
-      if (col) col.ops.push(op);
+      if (col) { col.ops.push(op); inSub.add(op.name); }
     }
   }
   const liveSub = subCols.filter((c) => !state.bans.has(c.id) && c.ops.length);
   const deadSub = subCols.filter((c) => state.bans.has(c.id) && c.ops.length);
   const shownSub = liveSub.concat(deadSub);
 
-  $("#sub-hint").textContent = orphans.length
-    ? orphans.length + " 名 · " + liveSub.length + " 列可用" + (deadSub.length ? " · " + deadSub.length + " 列已禁用" : "")
+  $("#sub-hint").textContent = inSub.size
+    ? inSub.size + " 名 · " + liveSub.length + " 列可用" + (deadSub.length ? " · " + deadSub.length + " 列已禁用" : "")
     : "";
-  if (orphans.length) renderMatrix("ops-sub", shownSub, 7);
+  if (inSub.size) renderMatrix("ops-sub", shownSub, 7);
   else {
-    $("#ops-sub").innerHTML = '<div class="empty">没有被筛选出来的无核心盟约干员</div>';
+    $("#ops-sub").innerHTML = '<div class="empty">没有被筛选出来的干员</div>';
     layoutLabels("ops-sub", []);
   }
 }
