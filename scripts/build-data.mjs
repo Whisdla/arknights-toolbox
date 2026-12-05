@@ -61,7 +61,7 @@ async function fetchWikitext(page) {
 
 /** 去掉 MediaWiki 模板 / 链接 / HTML，保留可读文本 */
 function clean(s) {
-  let t = s || "";
+  let t = (s || "").replace(/<!--[\s\S]*?-->/g, "");
   for (let i = 0; i < 8; i++) {
     const next = t.replace(/\{\{([^{}]*)\}\}/g, (_, inner) => {
       const seg = inner.split("|");
@@ -76,7 +76,8 @@ function clean(s) {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<hr\s*\/?>/gi, "\n")
     .replace(/'''?/g, "")
-    .replace(/<[^>]+>/g, "")
+    /* 只去掉真正的 HTML 标签，保留 <在场6名…> 这类触发条件标记 */
+    .replace(/<\s*\/?\s*(br|hr|span|div|b|i|u|s|center|small|big|sup|sub|ruby|rt|rp|font|p|a|table|tr|td|th|ul|li|ol)(\s[^<>]*)?\/?>/gi, "")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

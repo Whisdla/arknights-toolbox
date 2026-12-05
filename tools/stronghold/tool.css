@@ -319,8 +319,13 @@ details.rules .body p { margin: 0 0 8px; }
 .mx-labels { position: relative; flex: none; width: 30px; }
 .mx-labels span {
   position: absolute; left: 0; right: 0;
-  padding-top: 9px; text-align: center;
-  font-family: var(--mono); font-size: 12px; color: var(--dim); letter-spacing: .04em;
+  padding-top: 8px; text-align: center;
+}
+.mx-labels span b {
+  display: inline-grid; place-items: center;
+  min-width: 22px; height: 22px; padding: 0 4px;
+  border-radius: 5px; border: 1px solid;
+  font-family: var(--mono); font-size: 12.5px; font-weight: 700; line-height: 1;
 }
 .mx-head {
   display: flex; align-items: center; gap: 8px;
@@ -393,4 +398,78 @@ details.rules .body p { margin: 0 0 8px; }
 }
 .mx-nav button:hover:not(:disabled) { border-color: var(--line-2); color: var(--text); background: rgba(255, 255, 255, .05); }
 .mx-nav button:disabled { opacity: .28; cursor: default; }
+
+
+/* ---------- 盟约详情弹窗 ---------- */
+.cm-modal {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(86vh, 900px);
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #16202a, #0f151b 60%);
+  color: var(--text);
+  box-shadow: 0 40px 90px -40px #000;
+  overflow: auto;
+}
+.cm-modal::backdrop { background: rgba(3, 6, 9, .72); backdrop-filter: blur(3px); }
+.cm-modal[open] { animation: pop .18s ease; }
+#cov-modal-body { padding: 20px 22px 22px; }
+
+.cm-head { display: flex; gap: 14px; align-items: center; padding-right: 28px; }
+.cm-ico { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--line-2); flex: none; }
+.cm-head h3 { font-size: 19px; display: flex; align-items: center; gap: 10px; color: var(--c, var(--text)); }
+.cm-type {
+  font-size: 11px; font-weight: 400; padding: 1px 8px; border-radius: 99px;
+  border: 1px solid var(--c-line, var(--line-2)); color: var(--c, var(--muted));
+  background: var(--c-bg, transparent);
+}
+.cm-sub { font-size: 12px; color: var(--dim); margin-top: 5px; }
+.cm-body { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.cm-blk { border-left: 2px solid var(--line-2); padding-left: 11px; }
+.cm-blk .t {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .06em;
+  color: var(--accent); margin-bottom: 2px;
+}
+.cm-blk p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--muted); white-space: pre-line; }
+.cm-blk.trigger { border-left-color: var(--accent-2); }
+.cm-blk.trigger .t { color: var(--accent-2); }
+.cm-blk.note { border-left-color: #2b3d4a; }
+.cm-blk.note .t { color: var(--dim); }
+.cm-blk.note p { font-size: 12.5px; color: #78868f; }
+.cm-blk.text { border-left-color: transparent; }
+.cm-blk.text p { font-size: 12.5px; color: #8698a6; }
+.cm-label {
+  margin: 18px 0 10px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--dim);
+}
+.cm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+
+.mx-head[data-cov] { cursor: pointer; transition: border-color .15s, background .15s; }
+.mx-head[data-cov]:hover { border-color: var(--c, var(--line-2)); background: rgba(255, 255, 255, .04); }
+
+
+/* 盟约弹窗里的干员卡片：结构与表格一致，但整体压暗，降低视觉焦点 */
+.cm-grid .op-card { opacity: .62; }
+.cm-grid .op-card:hover { opacity: 1; }
+.cm-grid .op-card.banned {
+  opacity: .45;
+  border-style: solid;
+  border-color: rgba(255, 59, 48, .55);
+  background: rgba(58, 58, 58, .5);
+}
+.cm-grid .op-card.banned:hover { opacity: .8; }
+.cm-grid .cv-tag { border-color: rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .03); }
+
+
+/* 盟约弹窗卡片左侧的阶级标记 */
+.cm-grid .card-tier {
+  flex: none; align-self: stretch;
+  display: flex; align-items: center; justify-content: center;
+  width: 20px; margin: -6px 2px -6px -4px; padding-right: 3px;
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  border-right: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 6px 0 0 6px;
+  background: rgba(255, 255, 255, .02);
+}
 

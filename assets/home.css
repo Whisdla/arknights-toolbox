@@ -53,3 +53,34 @@
 .tool-card .arrow { margin-left: auto; color: var(--accent); font-size: 18px; transition: transform .22s; }
 .tool-card:hover .arrow { transform: translateX(4px); }
 
+
+/* ---------- 友情链接 ---------- */
+.links { padding: 42px 0 0; }
+.link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 420px)); gap: 12px; justify-content: start; }
+.link-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--panel-2), var(--panel) 75%);
+  color: var(--text);
+  transition: .2s;
+}
+.link-card:hover { border-color: #33505f; background: #1b2733; color: var(--text); transform: translateY(-2px); }
+.lk-name { font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+.lk-desc { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.lk-url { margin-top: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--accent-2); display: flex; align-items: center; gap: 6px; }
+.lk-arrow { font-size: 12px; opacity: .7; }
+
+
+/* 待开发占位卡片 */
+.tool-card.pending {
+  border-style: dashed;
+  background: rgba(255, 255, 255, .012);
+  opacity: .72;
+  cursor: default;
+  min-height: 0;
+}
+.tool-card.pending:hover { transform: none; border-color: var(--line); box-shadow: none; background: rgba(255, 255, 255, .02); }
+.tool-card.pending .kicker { color: var(--dim); }
+

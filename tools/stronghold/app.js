@@ -21,9 +21,12 @@ const tierStyle = (color) => "color:" + color + ";border-color:" + color + "44";
 const covStyle = (c) => "--c:" + c.color + ";--c-bg:" + c.color + "14;--c-line:" + c.color + "3d";
 const ASSET = "../../";
 
+const plainEffect = (effect) => String(effect || "").replace(/<([^>]+)>/g, "$1：");
+
 const covTip = (c) => {
   if (!c.effect) return c.name;
-  const text = c.effect.length > 150 ? c.effect.slice(0, 150) + "…" : c.effect;
+  const full = plainEffect(c.effect);
+  const text = full.length > 150 ? full.slice(0, 150) + "…" : full;
   return c.name + "（需 " + c.need + " 人）\n" + text;
 };
 
@@ -158,7 +161,7 @@ function filteredOps() {
 }
 
 /* 卡片：只显示除 excludeId 之外的盟约，被禁的排在后面 */
-function opCardHtml(op, excludeId) {
+function opCardHtml(op, excludeId, withTier) {
   const reason = banReason(op);
   const banned = reason !== null;
   const tags = op.covenants
@@ -175,6 +178,7 @@ function opCardHtml(op, excludeId) {
       }).join("")
     : "";
   return '<button type="button" class="op-card mx-op' + (banned ? " banned" : "") + '" data-op="' + esc(op.name) + '" title="' + esc(op.name) + (banned ? "｜不可用：" + reason : "") + '">' +
+    (withTier ? '<span class="card-tier" style="' + tierStyle(op.tierColor) + '">' + esc(op.tier) + "</span>" : "") +
     avaHtml(op, "ava ava-xs") +
     '<span class="col"><span class="nm"><span class="nm-text">' + esc(op.name) + "</span>" + traitTag(op.traitType) + "</span>" +
     '<span class="cv">' + tagHtml + "</span></span>" +
@@ -184,7 +188,7 @@ function opCardHtml(op, excludeId) {
 function colHead(col) {
   const c = col.cov;
   const dead = state.bans.has(c.id);
-  return '<div class="mx-head' + (dead ? " is-dead" : "") + '" style="--c:' + c.color + ";--c-line:" + c.color + '66">' +
+  return '<div class="mx-head' + (dead ? " is-dead" : "") + '" data-cov="' + c.id + '" role="button" tabindex="0" title="' + esc(c.name) + ' · 点击查看盟约效果" style="--c:' + c.color + ";--c-line:" + c.color + '66">' +
     (c.icon ? '<img class="h-ico" src="' + ASSET + c.icon + '" alt="" loading="lazy" />' : "") +
     '<span class="h-name">' + esc(c.name) + "</span>" +
     (dead ? '<span class="h-off">已禁用</span>' : "") +
@@ -202,14 +206,15 @@ function columnWidth(box, perView) {
 }
 
 /* 行头（阶数）放在滚动容器外面，按矩阵每行实际高度对齐 */
+const TIER_COLOR = { "Ⅰ": "#c5c5c5", "Ⅱ": "#e8e8e8", "Ⅲ": "#17a589", "Ⅳ": "#00B0FF", "Ⅴ": "#ffbb00", "Ⅵ": "#ff7f00" };
+
 function layoutLabels(id, rows) {
   const box = $("#" + id);
   const shell = box.closest(".mx-shell");
-  const labels = shell ? shell.querySelector(".mx-labels") : null;
-  if (!labels) return;
+  const labelsList = shell ? [...shell.querySelectorAll(".mx-labels")] : [];
+  if (!labelsList.length) return;
   if (!rows.length) {
-    labels.innerHTML = "";
-    labels.style.height = "0px";
+    labelsList.forEach((el) => { el.innerHTML = ""; el.style.height = "0px"; });
     return;
   }
   const matrix = box.querySelector(".matrix");
@@ -224,15 +229,21 @@ function layoutLabels(id, rows) {
      先放两个探针量出这个比例，再换算成 style px，避免逐行累积偏移 */
   let scale = 1;
   if (rows.length > 1) {
-    labels.innerHTML = rows.map((t, i) => '<span style="top:' + (i === 0 ? 0 : 100) + 'px">' + t + "</span>").join("");
-    const a = labels.children[0].getBoundingClientRect().top;
-    const b = labels.children[1].getBoundingClientRect().top;
+    const probe = labelsList[0];
+    probe.innerHTML = rows.map((t, i) => '<span style="top:' + (i === 0 ? 0 : 100) + 'px">' + t + "</span>").join("");
+    const a = probe.children[0].getBoundingClientRect().top;
+    const b = probe.children[1].getBoundingClientRect().top;
     const measured = (b - a) / 100;
     if (measured > 0.01 && isFinite(measured)) scale = measured;
   }
 
-  labels.innerHTML = rows.map((t, i) => '<span style="top:' + Math.round(raw[i] / scale) + 'px">' + t + "</span>").join("");
-  labels.style.height = Math.round(matrix.getBoundingClientRect().height / scale) + "px";
+  const html = rows.map((t, i) => {
+    const color = TIER_COLOR[t] || "#9fb0bd";
+    return '<span style="top:' + Math.round(raw[i] / scale) + "px;color:" + color + '">' +
+      '<b style="border-color:' + color + "55;background:" + color + '1f">' + t + "</b></span>";
+  }).join("");
+  const height = Math.round(matrix.getBoundingClientRect().height / scale) + "px";
+  labelsList.forEach((el) => { el.innerHTML = html; el.style.height = height; });
 }
 
 /* 图片/字体加载完后高度可能变化，再对齐一次 */
@@ -445,8 +456,21 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (e) => {
+    const head = e.target.closest(".mx-head[data-cov]");
+    if (head) { openCovModal(head.dataset.cov); return; }
     const opEl = e.target.closest("[data-op]");
-    if (opEl) { openOpModal(opEl.dataset.op); return; }
+    if (opEl) {
+      /* 盟约弹窗里的卡片：先关掉盟约弹窗再打开干员详情 */
+      const inCov = $("#cov-modal").contains(opEl);
+      if (inCov) closeCovModal();
+      setTimeout(() => openOpModal(opEl.dataset.op), inCov ? 60 : 0);
+      return;
+    }
+  });
+
+  $("#cov-modal-close").addEventListener("click", closeCovModal);
+  $("#cov-modal").addEventListener("click", (e) => {
+    if (e.target.id === "cov-modal") closeCovModal();
   });
 
   $("#modal-close").addEventListener("click", closeOpModal);
@@ -529,7 +553,7 @@ function openOpModal(name) {
     '<div class="om-trait-block"><span class="om-k">' + (i === 0 ? "基础" : "进阶") + "</span><p>" + esc(t) + "</p></div>").join("");
   const covEffects = covs.map((c) =>
     '<div class="om-eff"><span class="om-eff-name" style="color:' + c.color + '">' + esc(c.name) +
-    "<em>需 " + c.need + " 人</em></span><p>" + esc(c.effect) + "</p></div>").join("");
+    "<em>需 " + c.need + " 人</em></span><p>" + esc(plainEffect(c.effect)) + "</p></div>").join("");
 
   $("#modal-body").innerHTML =
     '<div class="om-head">' +
@@ -550,6 +574,80 @@ function openOpModal(name) {
   const dlg = $("#op-modal");
   if (typeof dlg.showModal === "function") dlg.showModal();
   else dlg.setAttribute("open", "");
+}
+
+/* 把盟约效果按触发条件拆段：
+   · <在场6名…> 这类尖括号标记 → 独立小标题
+   · ※ 开头 → 汇总成「备注」
+   · 其余 → 基础段（首段标题为「N 名激活」）或无条件补充段 */
+function splitEffect(effect, need) {
+  const blocks = [];
+  let cur = null;
+  const flush = () => { if (cur && cur.body.trim()) blocks.push(cur); cur = null; };
+  let started = false;
+
+  for (const rawLine of String(effect || "").split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const m = /^<([^>]+)>([\s\S]*)$/.exec(line);
+    if (m) {
+      flush();
+      cur = { kind: "trigger", title: m[1].trim(), body: m[2].trim() };
+      started = true;
+      continue;
+    }
+    if (line.charAt(0) === "※") {
+      if (!cur || cur.kind !== "note") { flush(); cur = { kind: "note", title: "备注", body: "" }; }
+      cur.body = cur.body ? cur.body + "\n" + line : line;
+      continue;
+    }
+    if (!started) {
+      if (!cur) cur = { kind: "base", title: need + " 名激活", body: "" };
+      cur.body = cur.body ? cur.body + "\n" + line : line;
+      continue;
+    }
+    if (!cur || cur.kind !== "text") { flush(); cur = { kind: "text", title: "", body: "" }; }
+    cur.body = cur.body ? cur.body + "\n" + line : line;
+  }
+  flush();
+  return blocks;
+}
+
+/* 盟约详情：效果 + 携带该盟约的干员（按阶数排序，不可用的深灰 + 红框） */
+function openCovModal(id) {
+  const c = COV_BY_ID.get(id);
+  if (!c) return;
+  const ops = OPS.filter((o) => o.covenants.indexOf(id) >= 0)
+    .sort((a, b) => (a.tierVal - b.tierVal) || a.name.localeCompare(b.name, "zh"));
+  const offCount = ops.filter((o) => isBanned(o)).length;
+  const cards = ops.map((o) => opCardHtml(o, id, true)).join("");
+
+  const typeText = c.type === "core" ? "核心盟约" : "附加盟约";
+  $("#cov-modal-body").innerHTML =
+    '<div class="cm-head" style="' + covStyle(c) + '">' +
+      (c.icon ? '<img class="cm-ico" src="' + ASSET + c.icon + '" alt="" />' : "") +
+      "<div>" +
+        "<h3>" + esc(c.name) + '<span class="cm-type">' + typeText + "</span></h3>" +
+        '<div class="cm-sub">激活需 ' + c.need + " 名 · 共 " + ops.length + " 名携带此盟约" + (offCount ? " · " + offCount + " 名当前不可用" : "") + "</div>" +
+      "</div>" +
+    "</div>" +
+    '<div class="cm-body">' + splitEffect(c.effect, c.need).map((b) =>
+      '<div class="cm-blk ' + b.kind + '">' +
+        (b.title ? '<div class="t">' + esc(b.title) + "</div>" : "") +
+        "<p>" + esc(b.body) + "</p>" +
+      "</div>").join("") + "</div>" +
+    '<div class="cm-label">携带干员 · 按阶数</div>' +
+    '<div class="cm-grid">' + cards + "</div>";
+
+  const dlg = $("#cov-modal");
+  if (typeof dlg.showModal === "function") dlg.showModal();
+  else dlg.setAttribute("open", "");
+}
+
+function closeCovModal() {
+  const dlg = $("#cov-modal");
+  if (typeof dlg.close === "function") dlg.close();
+  else dlg.removeAttribute("open");
 }
 
 function closeOpModal() {

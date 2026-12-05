@@ -76,6 +76,7 @@
           <div class="mx-shell">
             <div class="mx-labels" id="ops-labels"></div>
             <div class="ops-matrix" id="ops"></div>
+            <div class="mx-labels" id="ops-labels-r"></div>
           </div>
 
           <div class="group-title">
@@ -88,6 +89,7 @@
           <div class="mx-shell">
             <div class="mx-labels" id="ops-sub-labels"></div>
             <div class="ops-matrix" id="ops-sub"></div>
+            <div class="mx-labels" id="ops-sub-labels-r"></div>
           </div>
         </section>
 
@@ -102,6 +104,11 @@
   <dialog class="op-modal" id="op-modal">
     <button class="modal-close" id="modal-close" type="button" aria-label="关闭">×</button>
     <div id="modal-body"></div>
+  </dialog>
+
+  <dialog class="cm-modal" id="cov-modal">
+    <button class="modal-close" id="cov-modal-close" type="button" aria-label="关闭">×</button>
+    <div id="cov-modal-body"></div>
   </dialog>
 
   <div class="toast" id="toast"></div>
