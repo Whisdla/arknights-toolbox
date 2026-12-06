@@ -4,11 +4,15 @@ const MAX_SUB = 5;
 const TIERS = ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ"];
 const TIER_VALUE = { "Ⅰ": 1, "Ⅱ": 2, "Ⅲ": 3, "Ⅳ": 4, "Ⅴ": 5, "Ⅵ": 6 };
 
+const TEAM_MAX = 8;
+const TEAM_KEY = "ri-team-v1";
+
 const state = {
   bans: new Set(),
   query: "",
   tier: "",
   showBanned: false,
+  team: [],
 };
 
 let COV = [];
@@ -49,9 +53,9 @@ function traitTag(type) {
 }
 
 function covBadge(c) {
-  return '<span class="cov" style="' + covStyle(c) + '" title="' + esc(covTip(c)) + '">' +
+  return '<button type="button" class="cov cov-btn" data-cov-chip="' + c.id + '" style="' + covStyle(c) + '" title="' + esc(covTip(c)) + '">' +
     (c.icon ? '<img class="cov-ico" src="' + ASSET + c.icon + '" alt="" loading="lazy" />' : "") +
-    esc(c.name) + "</span>";
+    esc(c.name) + "</button>";
 }
 
 init();
@@ -71,6 +75,7 @@ async function init() {
     return;
   }
   buildStaticUi();
+  loadTeam();
   readHash();
   render();
   bindEvents();
@@ -115,6 +120,119 @@ function isBanned(op) {
 
 function coreIds() {
   return COV.filter((c) => c.type === "core").map((c) => c.id);
+}
+
+/* ---------------- 配队模拟 ---------------- */
+
+function saveTeam() {
+  try { localStorage.setItem(TEAM_KEY, JSON.stringify(state.team)); } catch (e) { /* 忽略隐私模式 */ }
+}
+
+function loadTeam() {
+  try {
+    const raw = localStorage.getItem(TEAM_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(arr)) state.team = arr.filter((n) => OPS.some((o) => o.name === n)).slice(0, TEAM_MAX);
+  } catch (e) { state.team = []; }
+}
+
+function teamCounts() {
+  const counts = new Map();
+  for (const name of state.team) {
+    const op = OPS.find((o) => o.name === name);
+    if (!op) continue;
+    for (const id of op.covenants) {
+      if (state.bans.has(id)) continue;
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+  }
+  return counts;
+}
+
+function addToTeam(name) {
+  if (!OPS.some((o) => o.name === name)) return;
+  if (state.team.indexOf(name) >= 0) { toast("「" + name + "」已经在配队里了"); return; }
+  if (state.team.length >= TEAM_MAX) { toast("最多 " + TEAM_MAX + " 名干员"); return; }
+  state.team.push(name);
+  saveTeam();
+  renderDock();
+  const slot = [...document.querySelectorAll(".slot[data-slot]")].find((el) => el.dataset.slot === name);
+  if (slot) {
+    slot.classList.add("just-added");
+    setTimeout(() => slot.classList.remove("just-added"), 900);
+  }
+}
+
+/* 同步所有卡片的「已在配队」高亮 */
+function refreshTeamMarks() {
+  document.querySelectorAll(".op-card[data-op]").forEach((card) => {
+    card.classList.toggle("in-team", state.team.indexOf(card.dataset.op) >= 0);
+  });
+}
+
+function removeFromTeam(name) {
+  state.team = state.team.filter((n) => n !== name);
+  saveTeam();
+  renderDock();
+}
+
+function renderDock() {
+  const slots = $("#dock-slots");
+  if (!slots) return;
+
+  const items = [];
+  for (let i = 0; i < TEAM_MAX; i++) {
+    const name = state.team[i];
+    if (!name) {
+      items.push('<div class="slot empty">' + (i + 1) + "</div>");
+      continue;
+    }
+    const op = OPS.find((o) => o.name === name);
+    if (!op) { items.push('<div class="slot empty">' + (i + 1) + "</div>"); continue; }
+    const off = isBanned(op);
+    items.push(
+      '<div class="slot filled' + (off ? " is-off" : "") + '" draggable="true" data-slot="' + esc(name) + '">' +
+        avaHtml(op, "ava ava-xs") +
+        '<span class="slot-col">' +
+          '<span class="slot-nm">' + esc(op.name) + "</span>" +
+          '<span class="slot-cv">' + op.covenants.map((id) => (COV_BY_ID.get(id) || {}).name || id).filter(Boolean).join("·") + "</span>" +
+        "</span>" +
+        '<button class="slot-x" type="button" data-remove="' + esc(name) + '" title="移出配队">×</button>' +
+      "</div>"
+    );
+  }
+  slots.innerHTML = items.join("");
+  $("#dock-count").textContent = state.team.length + " / " + TEAM_MAX;
+
+  /* 队内出现过的盟约全部列出：已激活的排前面，其余按完成度排序 */
+  const counts = teamCounts();
+  const list = COV
+    .filter((c) => !state.bans.has(c.id) && (counts.get(c.id) || 0) > 0)
+    .map((c) => ({ c, n: counts.get(c.id) || 0 }))
+    .sort((a, b) => {
+      const onA = a.n >= a.c.need ? 1 : 0;
+      const onB = b.n >= b.c.need ? 1 : 0;
+      if (onA !== onB) return onB - onA;
+      const pA = a.n / a.c.need;
+      const pB = b.n / b.c.need;
+      if (pA !== pB) return pB - pA;
+      return b.n - a.n;
+    });
+
+  $("#dock-covs").innerHTML = list.length
+    ? '<span class="dock-cov-label">盟约</span>' + list.map(({ c, n }) => {
+        const on = n >= c.need;
+        return '<button type="button" class="cov cov-chip' + (on ? " is-on" : "") + '" data-cov-chip="' + c.id + '" style="' + covStyle(c) + '" title="' + esc(covTip(c)) + '">' +
+          (c.icon ? '<img class="cov-ico" src="' + ASSET + c.icon + '" alt="" loading="lazy" />' : "") +
+          esc(c.name) + '<b class="cov-n">' + n + "/" + c.need + "</b>" +
+          "</button>";
+      }).join("")
+    : '<span class="dock-hint">把表格里的干员拖到这里，或点开干员详情后选「加入配队」</span>';
+
+  /* 底部留白 = 配队栏实际高度，避免遮住页面末尾 */
+  const dockEl = $("#dock");
+  if (dockEl) document.body.style.paddingBottom = (dockEl.offsetHeight + 24) + "px";
+  refreshTeamMarks();
 }
 
 /* ---------------- 渲染 ---------------- */
@@ -174,10 +292,11 @@ function opCardHtml(op, excludeId, withTier) {
         const off = state.bans.has(t.id);
         const c = t.cov.color || "#9fb0bd";
         const style = off ? "" : ' style="--c:' + c + ";--c-b:" + c + "55;--c-g:" + c + '1f"';
-        return '<span class="cv-tag' + (off ? " is-off" : "") + '"' + style + ">" + esc(t.cov.name) + "</span>";
+        return '<span class="cv-tag' + (off ? " is-off" : "") + '" data-cov-tag="' + t.id + '"' + style + ">" + esc(t.cov.name) + "</span>";
       }).join("")
     : "";
-  return '<button type="button" class="op-card mx-op' + (banned ? " banned" : "") + '" data-op="' + esc(op.name) + '" title="' + esc(op.name) + (banned ? "｜不可用：" + reason : "") + '">' +
+  const inTeam = state.team.indexOf(op.name) >= 0 ? " in-team" : "";
+  return '<button type="button" class="op-card mx-op' + (banned ? " banned" : "") + inTeam + '" draggable="true" data-op="' + esc(op.name) + '" title="' + esc(op.name) + (banned ? "｜不可用：" + reason : "") + '">' +
     (withTier ? '<span class="card-tier" style="' + tierStyle(op.tierColor) + '">' + esc(op.tier) + "</span>" : "") +
     avaHtml(op, "ava ava-xs") +
     '<span class="col"><span class="nm"><span class="nm-text">' + esc(op.name) + "</span>" + traitTag(op.traitType) + "</span>" +
@@ -326,6 +445,7 @@ function renderOps() {
 function render() {
   renderBans();
   renderOps();
+  renderDock();
 }
 
 /* ---------------- 交互 ---------------- */
@@ -455,7 +575,96 @@ function bindEvents() {
     renderOps();
   });
 
+  /* 配队：点 × 移除、清空、拖拽 */
+  $("#dock").addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-remove]");
+    if (rm) { removeFromTeam(rm.dataset.remove); return; }
+  });
+  $("#dock-clear").addEventListener("click", () => {
+    if (!state.team.length) return;
+    state.team = [];
+    saveTeam();
+    renderDock();
+  });
+
+  /* ---- 拖拽：表格卡片 → 配队栏；队内卡片 → 拖出删除 ---- */
+  const dockEl = $("#dock");
+  let dragCardName = null;
+  let dragOutName = null;
+  /* 指针离底栏 56px 以内就算进入，快速划过也不会漏判 */
+  const nearDock = (y) => y >= dockEl.getBoundingClientRect().top - 56;
+
+  function finishDrag() {
+    const el = document.querySelector(".slot.dragging-out");
+    if (el) el.classList.remove("dragging-out");
+    const card = document.querySelector(".op-card.dragging");
+    if (card) card.classList.remove("dragging");
+    dockEl.classList.remove("drag-over");
+    dragOutName = null;
+    dragCardName = null;
+  }
+
+  document.addEventListener("dragstart", (e) => {
+    const slot = e.target.closest(".slot.filled");
+    if (slot && e.dataTransfer) {
+      dragOutName = slot.dataset.slot;
+      e.dataTransfer.setData("text/plain", "remove:" + dragOutName);
+      e.dataTransfer.effectAllowed = "move";
+      slot.classList.add("dragging-out");
+      return;
+    }
+    const card = e.target.closest(".op-card[data-op]");
+    if (!card || !e.dataTransfer) return;
+    dragCardName = card.dataset.op;
+    e.dataTransfer.setData("text/plain", dragCardName);
+    e.dataTransfer.effectAllowed = "copy";
+    card.classList.add("dragging");
+  });
+
+  document.addEventListener("dragover", (e) => {
+    if (dragOutName) { e.preventDefault(); return; }
+    if (!dragCardName) return;
+    if (nearDock(e.clientY)) {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      dockEl.classList.add("drag-over");
+    } else {
+      dockEl.classList.remove("drag-over");
+    }
+  });
+
+  document.addEventListener("drop", (e) => {
+    const onDock = dockEl.contains(e.target) || nearDock(e.clientY);
+    if (dragOutName) {
+      if (!onDock) removeFromTeam(dragOutName);
+      finishDrag();
+      return;
+    }
+    if (dragCardName && onDock) {
+      e.preventDefault();
+      addToTeam(dragCardName);
+      finishDrag();
+    }
+  });
+
+  document.addEventListener("dragend", finishDrag);
+
   document.addEventListener("click", (e) => {
+    const tag = e.target.closest("[data-cov-tag]");
+    if (tag) {
+      e.preventDefault();
+      e.stopPropagation();
+      openCovModal(tag.dataset.covTag);
+      return;
+    }
+    const chip = e.target.closest("[data-cov-chip]");
+    if (chip) {
+      /* 干员面板里的盟约徽章：先关掉干员面板，再打开盟约面板 */
+      const inOpModal = $("#op-modal").contains(chip);
+      if (inOpModal) closeOpModal();
+      setTimeout(() => openCovModal(chip.dataset.covChip), inOpModal ? 60 : 0);
+      return;
+    }
     const head = e.target.closest(".mx-head[data-cov]");
     if (head) { openCovModal(head.dataset.cov); return; }
     const opEl = e.target.closest("[data-op]");
@@ -471,6 +680,13 @@ function bindEvents() {
   $("#cov-modal-close").addEventListener("click", closeCovModal);
   $("#cov-modal").addEventListener("click", (e) => {
     if (e.target.id === "cov-modal") closeCovModal();
+  });
+
+  $("#modal-body").addEventListener("click", (e) => {
+    const add = e.target.closest("[data-add-team]");
+    if (!add) return;
+    addToTeam(add.dataset.addTeam);
+    closeOpModal();
   });
 
   $("#modal-close").addEventListener("click", closeOpModal);
@@ -565,6 +781,9 @@ function openOpModal(name) {
         '<div class="om-sub">' + (banned ? '<span class="om-state bad">不可用 · ' + reason + "</span>" : '<span class="om-state ok">可用</span>') +
         covs.map((c) => esc(c.name)).join(" · ") + "</div>" +
       "</div>" +
+      (state.team.indexOf(op.name) >= 0
+        ? '<button class="btn small om-add" type="button" disabled>已在配队</button>'
+        : '<button class="btn small om-add" type="button" data-add-team="' + esc(op.name) + '">加入配队</button>') +
     "</div>" +
     '<div class="om-covs">' + covs.map(covBadge).join("") + "</div>" +
     (op.traitType ? '<div class="om-label">特质 · ' + esc(op.traitType) + "</div>" : "") +
@@ -646,6 +865,7 @@ function openCovModal(id) {
 
 function closeCovModal() {
   const dlg = $("#cov-modal");
+  if (!dlg) return;
   if (typeof dlg.close === "function") dlg.close();
   else dlg.removeAttribute("open");
 }

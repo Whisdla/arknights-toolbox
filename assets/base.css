@@ -2,12 +2,12 @@
    罗德岛工具箱 / Rhodes Island Toolbox — 全站基础样式
    ========================================================== */
 :root {
-  --bg: #080b0e;
-  --bg-elev: #0d1216;
-  --panel: #111820;
-  --panel-2: #16202a;
-  --line: #1f2c36;
-  --line-2: #2b3d4a;
+  --bg: #141a20;
+  --bg-elev: #1a2229;
+  --panel: #202b37;
+  --panel-2: #263442;
+  --line: #32424f;
+  --line-2: #415868;
   --text: #e9f0f5;
   --muted: #8698a6;
   --dim: #5b6b78;
@@ -25,7 +25,7 @@
 * { box-sizing: border-box; }
 
 /* 整体界面按 125% 呈现（等价于浏览器缩放 125%），布局断点已按此下调 */
-html { scroll-behavior: smooth; zoom: 1.25; }
+html { scroll-behavior: smooth; zoom: 1.1; }
 
 body {
   margin: 0;
@@ -78,7 +78,7 @@ code, .mono { font-family: var(--mono); }
   align-items: center;
   gap: 14px;
   padding: 12px clamp(16px, 4vw, 40px);
-  background: rgba(8, 11, 14, .82);
+  background: rgba(20, 26, 32, .82);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
@@ -136,7 +136,7 @@ code, .mono { font-family: var(--mono); }
   transition: .18s;
   white-space: nowrap;
 }
-.btn:hover { border-color: #3d5464; background: #1b2733; transform: translateY(-1px); }
+.btn:hover { border-color: #3d5464; background: #2a3746; transform: translateY(-1px); }
 .btn:active { transform: translateY(0); }
 .btn.ghost { background: transparent; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #16110a; font-weight: 700; }

@@ -66,7 +66,7 @@
   color: var(--text);
   transition: .2s;
 }
-.link-card:hover { border-color: #33505f; background: #1b2733; color: var(--text); transform: translateY(-2px); }
+.link-card:hover { border-color: #33505f; background: #2a3746; color: var(--text); transform: translateY(-2px); }
 .lk-name { font-size: 15px; font-weight: 700; letter-spacing: .02em; }
 .lk-desc { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
 .lk-url { margin-top: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--accent-2); display: flex; align-items: center; gap: 6px; }
