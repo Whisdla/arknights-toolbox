@@ -142,7 +142,6 @@ function teamCounts() {
     const op = OPS.find((o) => o.name === name);
     if (!op) continue;
     for (const id of op.covenants) {
-      if (state.bans.has(id)) continue;
       counts.set(id, (counts.get(id) || 0) + 1);
     }
   }
@@ -206,8 +205,9 @@ function renderDock() {
 
   /* 队内出现过的盟约全部列出：已激活的排前面，其余按完成度排序 */
   const counts = teamCounts();
+  /* 只按队内干员统计盟约，不看禁用状态 */
   const list = COV
-    .filter((c) => !state.bans.has(c.id) && (counts.get(c.id) || 0) > 0)
+    .filter((c) => (counts.get(c.id) || 0) > 0)
     .map((c) => ({ c, n: counts.get(c.id) || 0 }))
     .sort((a, b) => {
       const onA = a.n >= a.c.need ? 1 : 0;
