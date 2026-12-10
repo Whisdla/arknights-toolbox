@@ -203,12 +203,19 @@ function renderDock() {
   slots.innerHTML = items.join("");
   $("#dock-count").textContent = state.team.length + " / " + TEAM_MAX;
 
-  /* 队内出现过的盟约全部列出：已激活的排前面，其余按完成度排序 */
+  /* 队内出现过的盟约全部列出：已激活的排前面，其余按完成度排序。
+     调和激活时，所有核心盟约的激活人数 +1。 */
   const counts = teamCounts();
-  /* 只按队内干员统计盟约，不看禁用状态 */
+  const harmonyNeed = (COV_BY_ID.get("harmony") || {}).need || 1;
+  const harmonyOn = (counts.get("harmony") || 0) >= harmonyNeed;
+
   const list = COV
     .filter((c) => (counts.get(c.id) || 0) > 0)
-    .map((c) => ({ c, n: counts.get(c.id) || 0 }))
+    .map((c) => {
+      const raw = counts.get(c.id) || 0;
+      const bonus = harmonyOn && c.type === "core" ? 1 : 0;
+      return { c, raw, bonus, n: raw + bonus };
+    })
     .sort((a, b) => {
       const onA = a.n >= a.c.need ? 1 : 0;
       const onB = b.n >= b.c.need ? 1 : 0;
@@ -220,11 +227,14 @@ function renderDock() {
     });
 
   $("#dock-covs").innerHTML = list.length
-    ? '<span class="dock-cov-label">盟约</span>' + list.map(({ c, n }) => {
+    ? '<span class="dock-cov-label">盟约</span>' + list.map(({ c, raw, n, bonus }) => {
         const on = n >= c.need;
-        return '<button type="button" class="cov cov-chip' + (on ? " is-on" : "") + '" data-cov-chip="' + c.id + '" style="' + covStyle(c) + '" title="' + esc(covTip(c)) + '">' +
+        const tip = covTip(c) + (bonus ? "\n（调和加成：核心盟约激活人数 +1）" : "");
+        /* 加成只在「差 1 人」时改变结果，直接把它写进分子更直观 */
+        const num = bonus && raw < c.need ? raw + "+1" : String(raw);
+        return '<button type="button" class="cov cov-chip' + (on ? " is-on" : "") + (bonus ? " has-bonus" : "") + '" data-cov-chip="' + c.id + '" style="' + covStyle(c) + '" title="' + esc(tip) + '">' +
           (c.icon ? '<img class="cov-ico" src="' + ASSET + c.icon + '" alt="" loading="lazy" />' : "") +
-          esc(c.name) + '<b class="cov-n">' + n + "/" + c.need + "</b>" +
+          esc(c.name) + '<b class="cov-n">' + num + "/" + c.need + "</b>" +
           "</button>";
       }).join("")
     : '<span class="dock-hint">把表格里的干员拖到这里，或点开干员详情后选「加入配队」</span>';

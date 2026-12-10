@@ -632,3 +632,6 @@ body { padding-bottom: 246px; }
 
 
 
+
+.dock-covs .cov-chip.has-bonus .cov-n { color: var(--accent); }
+
